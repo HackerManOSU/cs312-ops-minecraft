@@ -1,0 +1,54 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: minecraft-ops5-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: minecraft.ops5.rules
+      rules:
+        - alert: MinecraftServiceUnavailable
+          expr: max(kube_pod_status_ready{namespace="minecraft",condition="true",pod=~"minecraft.*"}) < 1
+          for: 2m
+          labels:
+            severity: critical
+            service: minecraft
+          annotations:
+            summary: "Minecraft is not ready and players may not be able to join."
+            description: "No ready Minecraft pod has been observed for at least 2 minutes."
+            runbook_url: "ops5/docs/ops5-runbook.md#minecraftserviceunavailable"
+
+        - alert: MinecraftPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="minecraft",pod=~"minecraft.*"}[10m]) > 0
+          for: 1m
+          labels:
+            severity: warning
+            service: minecraft
+          annotations:
+            summary: "Minecraft pod restarted recently."
+            description: "The Minecraft container restarted within the last 10 minutes. Check logs and events."
+            runbook_url: "ops5/docs/ops5-runbook.md#minecraftpodrestarting"
+
+        - alert: NodeDiskUsageHigh
+          expr: 100 * (1 - (node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"})) > 80
+          for: 5m
+          labels:
+            severity: warning
+            service: node
+          annotations:
+            summary: "Node disk usage is above 80%."
+            description: "Root filesystem disk usage has stayed above 80% for 5 minutes. Logs, images, or world data may be consuming space."
+            runbook_url: "ops5/docs/ops5-runbook.md#nodediskusagehigh"
+
+        - alert: MinecraftStatusExporterDown
+          expr: up{job=~".*mc-monitor.*"} == 0
+          for: 2m
+          labels:
+            severity: warning
+            service: minecraft
+          annotations:
+            summary: "Minecraft status exporter is down."
+            description: "Prometheus cannot scrape mc-monitor, so Minecraft-specific visibility is degraded."
+            runbook_url: "ops5/docs/ops5-runbook.md#minecraftstatusexporterdown"

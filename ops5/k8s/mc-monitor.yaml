@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mc-monitor
+  namespace: monitoring
+  labels:
+    app: mc-monitor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mc-monitor
+  template:
+    metadata:
+      labels:
+        app: mc-monitor
+    spec:
+      imagePullSecrets:
+        - name: ecr-regcred-mc-monitor
+      containers:
+        - name: mc-monitor
+          image: 149483647798.dkr.ecr.us-west-2.amazonaws.com/cs312-ops5-mc-monitor:ops5-v1
+          imagePullPolicy: IfNotPresent
+          args:
+            - export-for-prometheus
+            - --servers
+            - minecraft.minecraft.svc.cluster.local:25565
+            - --port
+            - "8080"
+          ports:
+            - name: metrics
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mc-monitor
+  namespace: monitoring
+  labels:
+    app: mc-monitor
+spec:
+  type: ClusterIP
+  selector:
+    app: mc-monitor
+  ports:
+    - name: metrics
+      port: 8080
+      targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mc-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  selector:
+    matchLabels:
+      app: mc-monitor
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s

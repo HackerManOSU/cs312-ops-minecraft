@@ -1,0 +1,132 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: minecraft-ops5-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  minecraft-ops5-dashboard.json: |
+    {
+      "uid": "minecraft-ops5",
+      "title": "Minecraft Ops5 - Service Health",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "time": {
+        "from": "now-30m",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Minecraft Service Available",
+          "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+          "targets": [
+            {
+              "expr": "max(kube_pod_status_ready{namespace=\"minecraft\",condition=\"true\",pod=~\"minecraft.*\"})",
+              "legendFormat": "ready"
+            }
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Minecraft Players Online",
+          "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+          "targets": [
+            {
+              "expr": "max(mc_monitor_players_online)",
+              "legendFormat": "players"
+            }
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Minecraft Pod Restarts",
+          "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+          "targets": [
+            {
+              "expr": "sum(kube_pod_container_status_restarts_total{namespace=\"minecraft\",pod=~\"minecraft.*\"})",
+              "legendFormat": "restarts"
+            }
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Node Disk Used %",
+          "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+          "targets": [
+            {
+              "expr": "100 * (1 - (node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"}))",
+              "legendFormat": "disk used %"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Node CPU Usage %",
+          "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])))",
+              "legendFormat": "cpu used %"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Node Memory Usage %",
+          "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
+              "legendFormat": "memory used %"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Minecraft Container Memory",
+          "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "container_memory_working_set_bytes{namespace=\"minecraft\",pod=~\"minecraft.*\",container!=\"\"}",
+              "legendFormat": "{{pod}} / {{container}}"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Minecraft Container CPU",
+          "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "rate(container_cpu_usage_seconds_total{namespace=\"minecraft\",pod=~\"minecraft.*\",container!=\"\"}[5m])",
+              "legendFormat": "{{pod}} / {{container}}"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Minecraft Readiness",
+          "gridPos": {"x": 0, "y": 20, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "kube_pod_status_ready{namespace=\"minecraft\",condition=\"true\",pod=~\"minecraft.*\"}",
+              "legendFormat": "{{pod}} ready"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Minecraft-Specific Signal: Players Online",
+          "gridPos": {"x": 12, "y": 20, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "mc_monitor_players_online",
+              "legendFormat": "players online"
+            }
+          ]
+        }
+      ]
+    }
